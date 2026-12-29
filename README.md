@@ -20,7 +20,19 @@ Depois, abra http://localhost:8000 no navegador.
 
 ## Onde os dados ficam
 
-Em um site comum, o álbum de cada pessoa fica **no próprio aparelho** (IndexedDB), sem conta e sem servidor. Não há sincronização entre aparelhos: use "Salvar cópia" e "Restaurar uma cópia" para guardar ou transferir. O botão "Baixar para usar sem internet" deixa tudo disponível offline.
+A página tem dois modos, definidos em `config.js`:
+
+- **Campos vazios:** o álbum de cada pessoa fica no próprio aparelho (IndexedDB), sem conta e sem servidor.
+- **Preenchidos com um projeto Supabase:** existe um álbum só, público. Todos veem, e só quem entra como editor altera. Sem internet, o editor continua usando, e o envio acontece quando a conexão volta.
+
+Para ligar o segundo modo:
+
+1. No Supabase, crie o projeto e desative o cadastro de novos usuários.
+2. Em Authentication > Users, crie o usuário que vai editar.
+3. Execute `banco/1-criar.sql` e depois `banco/2-liberar-editor.sql`, com o e-mail trocado.
+4. Preencha `config.js` com o endereço e a chave *publishable*. Nunca use a chave *secret*.
+
+As permissões são garantidas pelo banco, não pela página. O dia exato de cada registro só é legível pelo editor; visitantes recebem o mês.
 
 Dentro de um artefato do Claude, a mesma página usa o banco de dados de lá (`window.claude`).
 
@@ -33,6 +45,7 @@ Dentro de um artefato do Claude, a mesma página usa o banco de dados de lá (`w
 | `uf/` | Um arquivo por estado: municípios e chance de cada ave por região (0 a 9) |
 | `fig/` | Figurinhas, 36 por imagem |
 | `sw.js`, `manifest.webmanifest`, `icone-*.png` | Uso sem internet e instalação na tela inicial |
+| `config.js`, `banco/`, `vendor/` | Ligação com o Supabase, regras do banco e biblioteca (supabase-js 2.120.1, MIT) |
 | `ferramentas/` | Scripts que geraram os dados |
 
 Cada linha de `aves.json` tem, em ordem: nome científico, nome em português, família, situação, peso em gramas, ambiente, cores do corpo, estados (máscara de bits em hexadecimal), número da figurinha, se o desenho é de espécie próxima, cores do bico, da cabeça e da barriga, e luminosidade média.

@@ -1,0 +1,16 @@
+# O plano gratuito do Supabase pausa projetos sem uso por uma semana. Esta consulta diária evita isso.
+name: Manter o banco ativo
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  consulta:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS https://guiadoira.com.br/config.js -o config.js || { echo "site ainda fora do ar"; exit 0; }
+          URL=$(sed -n "s/.*url: '\([^']*\)'.*/\1/p" config.js); CHAVE=$(sed -n "s/.*chave: '\([^']*\)'.*/\1/p" config.js)
+          if [ -z "$URL" ]; then echo "banco ainda não configurado"; exit 0; fi
+          curl -fsS "$URL/rest/v1/registros?select=id&limit=1" -H "apikey: $CHAVE" > /dev/null && echo "banco ativo"
