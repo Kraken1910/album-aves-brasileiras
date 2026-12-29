@@ -18,7 +18,11 @@ Guia de bolso em formato de álbum de figurinhas: 1.971 espécies da lista brasi
 
 Depois, abra http://localhost:8000 no navegador.
 
-**Atenção:** o salvamento usa o banco de dados dos artefatos do Claude (`window.claude`). Fora de lá, a página funciona para consulta e busca, mas o que for marcado se perde ao fechar.
+## Onde os dados ficam
+
+Em um site comum, o álbum de cada pessoa fica **no próprio aparelho** (IndexedDB), sem conta e sem servidor. Não há sincronização entre aparelhos: use "Salvar cópia" e "Restaurar uma cópia" para guardar ou transferir. O botão "Baixar para usar sem internet" deixa tudo disponível offline.
+
+Dentro de um artefato do Claude, a mesma página usa o banco de dados de lá (`window.claude`).
 
 ## Arquivos
 
@@ -28,6 +32,7 @@ Depois, abra http://localhost:8000 no navegador.
 | `aves.json` | Espécies: nome, família, peso, ambiente, cores e estados |
 | `uf/` | Um arquivo por estado: municípios e chance de cada ave por região (0 a 9) |
 | `fig/` | Figurinhas, 36 por imagem |
+| `sw.js`, `manifest.webmanifest`, `icone-*.png` | Uso sem internet e instalação na tela inicial |
 | `ferramentas/` | Scripts que geraram os dados |
 
 Cada linha de `aves.json` tem, em ordem: nome científico, nome em português, família, situação, peso em gramas, ambiente, cores do corpo, estados (máscara de bits em hexadecimal), número da figurinha, se o desenho é de espécie próxima, cores do bico, da cabeça e da barriga, e luminosidade média.

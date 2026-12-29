@@ -3,6 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Álbum de aves brasileiras</title>
 <meta name="claude:search" content="Álbum de figurinhas com as aves registradas no Brasil, em mapa por estado. A pessoa marca o que viu, cola a própria foto com cidade e data, e a ave aparece como já vista nos outros estados. Um buscador por tamanho, cor e cidade sugere que ave foi vista. Visual amarelo de álbum de figurinhas. Também: guia de bolso de pássaros para viagem, lista de vida, Pokédex de aves.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="theme-color" content="#ffcf33">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Rubik:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light;--bg:light-dark(#fff,#141b18);--ink:light-dark(#17251d,#f2f1e6);--sub:light-dark(#35433b,#cfd9d2);--sun:light-dark(#ffcf33,#3b3209);--sea:light-dark(#8ed8ea,#123c48);--land:light-dark(#fff8e0,#2c4438);--red:#d3213a;--card:light-dark(#fff,#202b26);--sil:light-dark(#c9cfc8,#46544c);--slot:light-dark(#eef0ea,#1b2521);--half:light-dark(#ffe9a3,#4a401a)}
@@ -65,6 +66,13 @@ footer{border-top:1px solid var(--slot);color:var(--sub);font-size:14px;padding-
 <main class="w"><div id="top"><h2 id="ttl">Carregando…</h2><b class="n" id="cnt"></b></div><div id="bar"><i id="b1"></i><i id="b2"></i></div><p id="leg"></p>
 <div id="tools"><input id="q" type="search" placeholder="Buscar ave pelo nome" aria-label="Buscar ave"><button data-f="">Todas</button><button data-f="0">Faltam</button><button data-f="1" id="jv">Já vi</button></div>
 <div id="grid" class="grid"></div><button id="more" hidden>Mostrar mais</button></main>
+<style>
+#ap{background:var(--slot);border-radius:12px;padding:16px;margin-top:24px}#ap h2{font-size:22px}#ap p{margin:6px 0 12px;font-size:15px}#ap div{display:flex;flex-wrap:wrap;gap:8px}
+#ap button,#ap label{flex:1 1 200px;min-height:48px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);font-weight:600;display:grid;place-items:center;text-align:center;padding:4px 12px;cursor:pointer}
+#ap input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}#ap label:focus-within{outline:3px solid var(--red)}#as:empty{display:none}
+</style>
+<section class="w" id="apw" hidden><div id="ap" style="display:block"><h2>Neste aparelho</h2><p>Suas aves e fotos ficam guardadas só aqui, neste navegador. Salve uma cópia de vez em quando: limpar os dados do navegador ou trocar de celular apaga o álbum.</p>
+<div><button id="off">Baixar para usar sem internet (17 MB)</button><button id="exp">Salvar cópia do álbum</button><label>Restaurar uma cópia<input id="imp" type="file" accept=".json,application/json"></label></div><p id="as" role="status"></p></div></section>
 <footer><div class="w"><p>As listas por estado e cidade são estimativas a partir de mapas de distribuição e modelos: uma ave pode aparecer fora delas, e nesse caso dá para marcar mesmo assim. As figurinhas são ilustrações feitas por IA, sem revisão de especialista.</p>
 <p>Figurinhas: <a href="https://github.com/alchaincyf/huashu-bird-sticker" target="_blank" rel="noopener">huashu-bird-sticker (Bird Album)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, reduzidas e agrupadas. Lista e nomes: Comitê Brasileiro de Registros Ornitológicos, 2021, via <a href="https://github.com/brdsio/brazilian-birds-bench" target="_blank" rel="noopener">brazilian-birds-bench</a>. Peso, ambiente e distribuição: AVONET e BirdLife, via <a href="https://github.com/ivan-horoshko/AVONET_Explorer" target="_blank" rel="noopener">AVONET Explorer</a>. Ocorrência: modelo <a href="https://github.com/birdnet-team/BirdNET-Analyzer" target="_blank" rel="noopener">BirdNET</a>, CC BY-NC-SA 4.0 (uso não comercial), e <a href="https://www.gbif.org" target="_blank" rel="noopener">GBIF</a> na Baixada Santista. Municípios: kelvins/municipios-brasileiros. Contornos: Click That Hood.</p></div></footer>
 <style>
@@ -119,7 +127,9 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return nul
 let B=[],ID=new Map(),UF=[],uf='',flt='',lim=60,got={},open=null,blob=null,blobUrl=null,db,assets,busy=false,armed=false,loc=null,ready=false;
 const NM=u=>MAP[u][0],UD={},UL={};
 const loadU=u=>UL[u]??=fetch(`uf/${u}.json`).then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{d.ix=new Map(d.m.map(m=>[plain(m[0]),m]));d.top=[...d.o[0]].map((_,i)=>Math.max(...d.o.map(s=>+s[i])));d.avg=[...d.o[0]].map((_,i)=>d.o.reduce((n,s)=>n+ +s[i],0));return UD[u]=d}).catch(e=>{delete UL[u];throw e});
-const key=(u,id)=>u+'-'+id,src=r=>r.url||(/^[\w-]+$/.test(r.photo||'')?'/_blob/'+r.photo:null);
+// fora do Claude, o álbum fica no próprio aparelho (IndexedDB)
+const LOCAL=!window.claude?.use&&!/claude/.test(location.hostname),furl={};
+const key=(u,id)=>u+'-'+id,src=r=>r.url||(LOCAL?furl[r.photo]||null:/^[\w-]+$/.test(r.photo||'')?'/_blob/'+r.photo:null);
 const seenIn=id=>UF.filter(u=>got[key(u,id)]);
 const fmt=d=>d?d.split('-').reverse().join('/'):'';
 const pos=n=>[Math.floor(n/36),n%6,Math.floor(n%36/6)];
@@ -234,7 +244,31 @@ fetch('aves.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{UF=d.uf;
 const o=UF.map(u=>[u,NM(u)]).sort((a,b)=>a[1].localeCompare(b[1],'pt')).map(([u,n])=>`<option value="${u}">${n}</option>`).join('');$('su').insertAdjacentHTML('beforeend',o);$('us').innerHTML='<option value="">Escolha o estado</option>'+o;$('lu').innerHTML='<option value="">Estado</option>'+o;
 const l=LS.get('aves-local');if(MAP[l?.u])loc=l;ready=true;take(raw);zoom(true);restore(back)}).catch(()=>{$('ttl').textContent='Não consegui carregar o álbum';$('leg').textContent='Verifique a conexão e abra de novo.'});
 const warn=t=>{$('msg').innerHTML='<div class="w">'+(typeof t=='string'?t:'Sem conexão com o álbum salvo: o que você colar agora some ao fechar a página.')+'</div>'};
-(async()=>{const t=setTimeout(()=>$('msg').innerHTML='<div class="w">Carregando seu álbum…</div>',4000);let D=null;try{D=await window.claude?.use?.('db')}catch{}
+const say=t=>{$('as').textContent=t};
+async function local(){const I=await new Promise((ok,no)=>{const q=indexedDB.open('album-aves',1);q.onupgradeneeded=()=>{q.result.createObjectStore('aves');q.result.createObjectStore('fotos')};q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
+const run=(st,mode,f)=>new Promise((ok,no)=>{const t=I.transaction(st,mode),q=f(t.objectStore(st));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)});
+const all=async st=>{const[k,v]=await Promise.all([run(st,'readonly',s=>s.getAllKeys()),run(st,'readonly',s=>s.getAll())]);return k.map((x,i)=>[x,v[i]])};
+const save=async(id,f)=>{const b=await f.arrayBuffer();await run('fotos','readwrite',s=>s.put({t:f.type,b},id));furl[id]=URL.createObjectURL(f)};
+for(const[id,f]of await all('fotos'))furl[id]=URL.createObjectURL(new Blob([f.b],{type:f.t}));
+assets={upload:async b=>{const id='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);await save(id,b);return{id}},delete:async id=>{await run('fotos','readwrite',s=>s.delete(id));if(furl[id])URL.revokeObjectURL(furl[id]);delete furl[id]}};
+const refresh=async()=>take(await all('aves'));
+db={doc:p=>{const id=p.slice(p.lastIndexOf('/')+1);return{set:async v=>{await run('aves','readwrite',s=>s.put(v,id));navigator.storage?.persist?.().catch(()=>{})},delete:()=>run('aves','readwrite',s=>s.delete(id))}}};
+await refresh();
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader;r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(f)});
+$('exp').onclick=async()=>{try{say('Preparando a cópia…');const o={tipo:'album-aves',versao:1,aves:Object.fromEntries(await all('aves')),fotos:{}};for(const[id,f]of await all('fotos'))o.fotos[id]=await b64(new Blob([f.b],{type:f.t}));
+const n='album-aves-'+today()+'.json',f=new Blob([JSON.stringify(o)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);say(`Aves na cópia: ${Object.keys(o.aves).length}. Guarde o arquivo ${n} fora do celular.`)}catch{say('Não consegui gerar a cópia.')}};
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(o.tipo!='album-aves'||!o.aves)throw 0;let n=0;
+for(const[id,u]of Object.entries(o.fotos||{})){const m=/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(u);if(!m||!/^[\w-]+$/.test(id))continue;await save(id,new Blob([Uint8Array.from(atob(m[2]),c=>c.charCodeAt())],{type:m[1]}))}
+for(const[id,v]of Object.entries(o.aves)){const a=OLD[v?.ave]||v?.ave;if(!MAP[v?.uf]||!ID.has(a))continue;await run('aves','readwrite',s=>s.put({uf:v.uf,ave:a,city:String(v.city||''),date:/^\d{4}-\d\d-\d\d$/.test(v.date)?v.date:'',photo:furl[v.photo]?v.photo:''},v.uf+'-'+a));n++}
+await refresh();say(`Aves restauradas: ${n}.`)}catch{say('Esse arquivo não é uma cópia do álbum.')}};
+if('serviceWorker'in navigator&&window.isSecureContext){navigator.serviceWorker.register('sw.js').catch(()=>{});
+const done=()=>{$('off').textContent='Pronto para usar sem internet';$('off').disabled=true};if(LS.get('aves-offline'))done();
+$('off').onclick=async()=>{const l=['./','index.html','aves.json','manifest.webmanifest',...UF.map(u=>`uf/${u}.json`),...Array.from({length:Math.max(...B.map(b=>Math.floor(b.fig/36)))+1},(_,i)=>`fig/${i}.webp`)];$('off').disabled=true;let n=0;
+try{const c=await caches.open('album-aves');for(const u of l){const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw 0;await c.put(u,r);$('off').textContent=`Baixando ${Math.round(++n/l.length*100)}%`}LS.set('aves-offline',1);done();say('Tudo baixado. Agora o álbum abre sem sinal neste aparelho.')}catch{$('off').disabled=false;$('off').textContent='Tentar baixar de novo';say('O download parou. Verifique a conexão.')}}}
+else $('off').hidden=true;
+$('apw').hidden=false}
+(async()=>{if(LOCAL){try{await local()}catch{warn('Este navegador não deixou guardar o álbum. Abra em uma janela normal, não anônima.')}return}
+const t=setTimeout(()=>$('msg').innerHTML='<div class="w">Carregando seu álbum…</div>',4000);let D=null;try{D=await window.claude?.use?.('db')}catch{}
 if(!D){clearTimeout(t);return warn()}try{assets=await claude.use('assets')}catch{}
 // cada pessoa tem o próprio álbum: o dono em "figurinhas", os convidados na área privada deles
 let U=null,own=true;try{U=await claude.use('user')}catch{}
