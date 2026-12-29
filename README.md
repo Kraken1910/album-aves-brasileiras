@@ -27,8 +27,8 @@ A página tem dois modos, definidos em `config.js`:
 
 Para ligar o segundo modo:
 
-1. No Supabase, crie o projeto e desative o cadastro de novos usuários.
-2. Em Authentication > Users, crie o usuário que vai editar.
+1. No Supabase, crie o projeto, ative a entrada pelo Google e desative a entrada por e-mail.
+2. Em Authentication > URL Configuration, informe o endereço do site.
 3. Execute `banco/1-criar.sql` e depois `banco/2-liberar-editor.sql`, com o e-mail trocado.
 4. Preencha `config.js` com o endereço e a chave *publishable*. Nunca use a chave *secret*.
 

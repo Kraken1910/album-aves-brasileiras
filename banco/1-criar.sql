@@ -1,4 +1,5 @@
 -- Cria o banco do álbum: todos leem, só quem está em privado.editores altera.
+-- A entrada é pela conta Google. Qualquer pessoa pode entrar, mas sem estar na lista não altera nada.
 -- Pode ser executado mais de uma vez.
 
 create schema if not exists privado;
@@ -6,14 +7,21 @@ revoke all on schema privado from public, anon;
 grant usage on schema privado to authenticated;
 
 create table if not exists privado.editores (
-  usuario uuid primary key references auth.users (id) on delete cascade
+  email text primary key check (email = lower(email))
 );
 alter table privado.editores enable row level security;
 revoke all on privado.editores from public, anon, authenticated;
 
 create or replace function privado.eh_editor() returns boolean
 language sql stable security definer set search_path = ''
-as $$ select exists (select 1 from privado.editores where usuario = (select auth.uid())) $$;
+as $$
+  select exists (
+    select 1 from auth.users u join privado.editores e on e.email = lower(u.email)
+    where u.id = (select auth.uid())
+      and u.email_confirmed_at is not null
+      and u.raw_app_meta_data -> 'providers' ? 'google'
+  )
+$$;
 revoke all on function privado.eh_editor() from public, anon;
 grant execute on function privado.eh_editor() to authenticated;
 
